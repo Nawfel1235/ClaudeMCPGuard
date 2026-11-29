@@ -21,7 +21,7 @@ ClaudeMCPGuard improves MCP tool reliability with bounded retries, exponential b
 
 ## Installation
 
-Install the published package:
+Install from PyPI after the first release:
 
 ```bash
 python -m pip install ClaudeMCPGuard
