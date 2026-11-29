@@ -1,4 +1,4 @@
-# mcp-guard
+# Mcp-guard
 
 Resilience middleware for FastMCP: exponential-backoff retries, per-tool timeouts, structured JSON logs and an optional per-tool circuit breaker.
 
