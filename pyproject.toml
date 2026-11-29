@@ -3,7 +3,7 @@ requires = ["hatchling>=1.26"]
 build-backend = "hatchling.build"
 
 [project]
-name = "mcp-guard"
+name = "ClaudeMCPGuard"
 version = "0.1.0"
 description = "Resilience middleware for FastMCP"
 readme = "README.md"

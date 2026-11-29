@@ -1,60 +1,43 @@
-# 🛡️ MCP GUARD
+# ClaudeMCPGuard
 
-**Production-minded resilience middleware for FastMCP.**
+Resilience middleware for [FastMCP](https://github.com/jlowin/fastmcp).
 
-MCP GUARD helps make FastMCP tool calls more reliable with bounded retries, exponential backoff, per-tool timeouts, structured JSON logs, and an optional circuit breaker.
+ClaudeMCPGuard improves MCP tool reliability with bounded retries, exponential backoff, per-tool timeouts, structured JSON logs, and an optional circuit breaker.
 
-<p align="center">
-  <strong>RETRIES · TIMEOUTS · STRUCTURED LOGGING · CIRCUIT BREAKER</strong>
-</p>
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)](https://www.python.org/) [![FastMCP](https://img.shields.io/badge/FastMCP-2.x%20%7C%203.x-5B6CFF)](https://github.com/jlowin/fastmcp) [![License](https://img.shields.io/badge/License-MIT-20A464)](LICENSE)
 
-<p align="center">
-  <a href="https://github.com/Nawfel1235/mcp-guard">GitHub Repository</a>
-  ·
-  <a href="https://github.com/Nawfel1235/mcp-guard/issues">Report an Issue</a>
-  ·
-  <a href="LICENSE">MIT License</a>
-</p>
+[Installation](#installation) · [Usage](#quick-start) · [Configuration](#configuration) · [Development](#development)
 
-<p align="center">
-  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white">
-  <img alt="FastMCP" src="https://img.shields.io/badge/FastMCP-2.x%20%7C%203.x-5B6CFF">
-  <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-20A464">
-  <img alt="Status" src="https://img.shields.io/badge/Status-Pre--release-orange">
-</p>
+## Overview
 
----
-
-## ✨ Features
-
-| Feature | What it does |
+| Capability | Description |
 |---|---|
-| **Exponential retries** | Retries failed calls with configurable backoff and a maximum attempt count. |
-| **Per-tool timeouts** | Configure a global timeout and override it for individual tools. |
-| **Structured JSON logs** | Emits one structured record per completed tool call, including duration and attempts. |
-| **Circuit breaker** | Optionally blocks calls to tools that repeatedly fail, then allows a recovery probe. |
-| **Typed API** | Includes typing information and targets Python 3.10+. |
-| **Privacy-conscious logs** | Does not include tool arguments or result payloads in log records. |
+| Bounded retries | Retry failed calls with configurable exponential backoff and a maximum attempt count. |
+| Per-tool timeouts | Set a default timeout and override it for individual tools. |
+| Structured logging | Emit one JSON record per completed tool call, including duration and attempt count. |
+| Circuit breaker | Temporarily block calls after repeated failures and allow a recovery probe. |
+| Typed package | Ship typing information and support Python 3.10 and newer. |
+| Privacy-conscious logs | Exclude tool arguments and result payloads from log records. |
 
-## 📦 Installation
+## Installation
 
-**PyPI release is not published yet.** The GitHub repository is the source of truth for now.
-
-Install directly from this repository:
+Install the published package:
 
 ```bash
-python -m pip install "git+https://github.com/Nawfel1235/mcp-guard.git"
+python -m pip install ClaudeMCPGuard
 ```
+
+The distribution is named `ClaudeMCPGuard`. The Python import package remains `mcp_guard`.
 
 For development:
 
 ```bash
-git clone https://github.com/Nawfel1235/mcp-guard.git
-cd mcp-guard
+git clone https://github.com/Nawfel1235/ClaudeMCPGuard.git
+cd ClaudeMCPGuard
 python -m pip install -e ".[dev]"
 ```
 
-## ⚡ Quick Start
+## Quick start
 
 ```python
 from fastmcp import FastMCP
@@ -71,7 +54,7 @@ if __name__ == "__main__":
     mcp.run()
 ```
 
-## ⚙️ Configuration
+## Configuration
 
 ```python
 from fastmcp import FastMCP
@@ -85,10 +68,7 @@ mcp.add_middleware(
             initial_delay=0.2,
             backoff_multiplier=2.0,
             timeout_seconds=20.0,
-            tool_timeouts={
-                "slow_report": 60.0,
-                "no_timeout": None,
-            },
+            tool_timeouts={"slow_report": 60.0, "no_timeout": None},
             breaker_failure_threshold=5,
             breaker_recovery_timeout=30.0,
         )
@@ -96,26 +76,25 @@ mcp.add_middleware(
 )
 ```
 
-### Configuration reference
+### Options
 
 | Option | Default | Description |
 |---|---:|---|
 | `max_attempts` | `3` | Total attempts, including the first call. |
 | `initial_delay` | `0.25` | Initial retry delay, in seconds. |
-| `backoff_multiplier` | `2.0` | Multiplier applied to the delay after each failed attempt. |
-| `timeout_seconds` | `30.0` | Default timeout. Set to `None` to disable. |
+| `backoff_multiplier` | `2.0` | Multiplier applied after each failed attempt. |
+| `timeout_seconds` | `30.0` | Default timeout. Set to `None` to disable it. |
 | `tool_timeouts` | `{}` | Per-tool timeout overrides. A value of `None` disables the timeout for that tool. |
 | `breaker_failure_threshold` | `None` | Consecutive failed calls required to open the circuit. Disabled when `None`. |
 | `breaker_recovery_timeout` | `30.0` | Seconds before the circuit allows a recovery probe. |
 
 Retries apply to exceptions raised by the downstream FastMCP pipeline. A timeout counts as a failed attempt. The circuit breaker counts one failed tool call after retries are exhausted. Cancellation is propagated and is never retried.
 
-> [!WARNING]
-> Retries can repeat side effects. Enable them only for idempotent operations or tools protected by idempotency keys.
+> **Important:** Retries can repeat side effects. Enable them only for idempotent operations or tools protected by idempotency keys.
 
-## 📋 Structured Logging
+## Structured logging
 
-MCP GUARD uses Python's standard logging package and the logger named `mcp_guard`.
+ClaudeMCPGuard uses Python's standard logging package and the logger named `mcp_guard`.
 
 Example record:
 
@@ -131,17 +110,15 @@ Example record:
 
 Failure records include an `error` field. Tool arguments and result payloads are intentionally excluded.
 
-## 🧩 Claude Code Skill
+## Claude Code skill
 
-A ready-to-use skill is included at `skills/SKILL.md`.
+A ready-to-use skill is included at `skills/SKILL.md`. Copy it into your project at `.claude/skills/mcp-guard/SKILL.md`.
 
-Copy it into your project:
+## Compatibility
 
-```text
-.claude/skills/mcp-guard/SKILL.md
-```
+ClaudeMCPGuard targets FastMCP's public `Middleware` and `MiddlewareContext` APIs. The dependency range is `fastmcp>=2.14,<4`. Review FastMCP's middleware documentation when upgrading across major versions.
 
-## 🧪 Development & Tests
+## Development
 
 ```bash
 python -m pip install -e ".[dev]"
@@ -150,16 +127,8 @@ ruff check .
 mypy
 ```
 
-## 🔧 Compatibility
+## License
 
-MCP GUARD targets FastMCP's public `Middleware` and `MiddlewareContext` APIs. The dependency range is `fastmcp>=2.14,<4`. Review FastMCP's middleware documentation when upgrading across major versions.
+Released under the MIT License. See [LICENSE](LICENSE).
 
-## 📄 License
-
-MCP GUARD is released under the **MIT License**. See [LICENSE](LICENSE).
-
----
-
-<p align="center">
-  <sub>Built for dependable FastMCP tool execution · Maintained by <a href="https://github.com/Nawfel1235">Nawfel</a></sub>
-</p>
+Maintained by [Nawfel](https://github.com/Nawfel1235).
