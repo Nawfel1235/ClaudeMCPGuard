@@ -12,11 +12,11 @@ Use for Python MCP servers built with FastMCP that need resilience around tool e
 ## Instructions
 
 1. Inspect the project entry point, dependency manager, Python version, FastMCP version and existing middleware. Do not overwrite existing configuration.
-2. Install into the active environment with: python -m pip install mcp-guard. For a local checkout, use python -m pip install -e .
-3. Import MCPGuard and MCPGuardConfig from mcp_guard. Register the middleware before the server starts using server.add_middleware(MCPGuard(...)).
+2. Install the published distribution into the active environment with: `python -m pip install ClaudeMCPGuard`. For a local checkout, use `python -m pip install -e .`.
+3. Import MCPGuard and MCPGuardConfig from `mcp_guard`. Register the middleware before the server starts using `server.add_middleware(MCPGuard(...))`.
 4. Configure a small retry budget (usually 2–4 attempts), a realistic initial delay, and an exponential multiplier.
-5. Set timeout_seconds to a safe default. Use tool_timeouts for slow tools or None to disable a timeout for a specific tool.
-6. Leave breaker_failure_threshold as None to disable the breaker. Otherwise choose a threshold and recovery timeout suitable for the tool.
+5. Set `timeout_seconds` to a safe default. Use `tool_timeouts` for slow tools or `None` to disable a timeout for a specific tool.
+6. Leave `breaker_failure_threshold` as `None` to disable the breaker. Otherwise choose a threshold and recovery timeout suitable for the tool.
 7. Review retry safety: retries can repeat side effects. Enable them only for idempotent tools or operations protected by idempotency keys. A timeout does not guarantee a remote side effect was cancelled.
 8. Run the existing test suite and add tests for transient failure, exhausted retries, timeout behavior, JSON log fields, breaker isolation and recovery.
 9. Verify logs do not contain credentials, raw arguments or sensitive tool output.
