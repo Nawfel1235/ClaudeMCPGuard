@@ -47,6 +47,7 @@ export class CircuitBreaker {
   }
   failureCount(name: string): number { return this.states.get(name)?.failures ?? 0; }
   isOpen(name: string): boolean { return (this.states.get(name)?.openedUntil ?? 0) > Date.now(); }
+  reset(): void { this.states.clear(); }
 }
 
 function delay(ms: number): Promise<void> { return new Promise(resolve => setTimeout(resolve, ms)); }
