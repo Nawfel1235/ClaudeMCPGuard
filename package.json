@@ -1,15 +1,45 @@
 {
   "name": "claudemcpguard",
   "version": "1.0.0",
-  "description": "Node.js MCP tool resilience middleware with retries, timeouts, JSON logs, and circuit breakers.",
+  "description": "MCP server and middleware for resilient tool and HTTP calls with retries, timeouts, and circuit breakers.",
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=20" },
-  "files": ["dist", "README.md", "LICENSE"],
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
-  "scripts": { "clean": "node -e \"import('node:fs').then(fs=>fs.rmSync('dist',{recursive:true,force:true}))\"", "build": "npm run clean && tsc -p tsconfig.json", "test": "npm run build && node --test" },
-  "devDependencies": { "typescript": "^5.9.3", "@types/node": "^24.10.1" },
-  "keywords": ["mcp", "fastmcp", "middleware", "resilience", "retries", "circuit-breaker"]
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "clean": "node -e \"import('node:fs').then(fs=>fs.rmSync('dist',{recursive:true,force:true}))\"",
+    "build": "npm run clean && tsc -p tsconfig.json",
+    "test": "npm run build && node --test",
+    "start": "node dist/server.js",
+    "mcp": "npm run build && npm start"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "@types/node": "^24.10.1"
+  },
+  "keywords": [
+    "mcp",
+    "fastmcp",
+    "middleware",
+    "resilience",
+    "retries",
+    "circuit-breaker"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1"
+  }
 }
