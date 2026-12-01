@@ -56,6 +56,26 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       name: "guard_reset",
       description: "Reset request counters and clear all circuit-breaker state.",
       inputSchema: { type: "object", properties: {}, additionalProperties: false }
+    },
+    {
+      name: "guard_validate_url",
+      description: "Validate that a URL uses HTTPS and its hostname is explicitly allowlisted, without making a network request.",
+      inputSchema: { type: "object", properties: { url: { type: "string" } }, required: ["url"], additionalProperties: false }
+    },
+    {
+      name: "guard_retry_preview",
+      description: "Explain the retry plan for a request method, including whether automatic retries are safe under this server policy.",
+      inputSchema: { type: "object", properties: { method: { type: "string", enum: ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"] } }, required: ["method"], additionalProperties: false }
+    },
+    {
+      name: "guard_policy",
+      description: "Return the active allowlist, retry, timeout and circuit-breaker policy.",
+      inputSchema: { type: "object", properties: {}, additionalProperties: false }
+    },
+    {
+      name: "guard_breaker_reset",
+      description: "Clear circuit-breaker state without resetting request counters.",
+      inputSchema: { type: "object", properties: {}, additionalProperties: false }
     }
   ]
 }));
@@ -83,6 +103,42 @@ server.setRequestHandler(CallToolRequestSchema, async request => {
       guard.circuitBreaker?.reset();
       mutationGuard.circuitBreaker?.reset();
       return { content: [{ type: "text", text: "Runtime counters and circuit-breaker state cleared." }] };
+    }
+
+    if (name === "guard_breaker_reset") {
+      guard.circuitBreaker?.reset();
+      mutationGuard.circuitBreaker?.reset();
+      return { content: [{ type: "text", text: "Circuit-breaker state cleared; request counters were preserved." }] };
+    }
+
+    if (name === "guard_policy") {
+      return { content: [{ type: "text", text: JSON.stringify({
+        allowed_hosts: [...allowedHosts], max_attempts: maxAttempts, timeout_ms: timeoutMs,
+        breaker_failure_threshold: breakerThreshold, breaker_recovery_ms: breakerRecoveryMs,
+        retry_methods: ["GET", "HEAD", "OPTIONS"], redirect_policy: "manual"
+      }, null, 2) }] };
+    }
+
+    if (name === "guard_validate_url") {
+      if (typeof args.url !== "string") throw new Error("url must be a string");
+      const candidate = new URL(args.url);
+      const valid = candidate.protocol === "https:" && !candidate.username && !candidate.password && allowedHosts.has(candidate.hostname.toLowerCase());
+      return { content: [{ type: "text", text: JSON.stringify({
+        valid, protocol: candidate.protocol, hostname: candidate.hostname,
+        allowlisted: allowedHosts.has(candidate.hostname.toLowerCase()),
+        reason: valid ? "HTTPS URL is allowlisted." : "URL must use HTTPS, contain no embedded credentials and match MCP_GUARD_ALLOWED_HOSTS."
+      }, null, 2) }] };
+    }
+
+    if (name === "guard_retry_preview") {
+      const method = typeof args.method === "string" ? args.method.toUpperCase() : "";
+      if (!["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"].includes(method)) throw new Error("Unsupported HTTP method");
+      const retryable = ["GET", "HEAD", "OPTIONS"].includes(method);
+      return { content: [{ type: "text", text: JSON.stringify({
+        method, retryable, max_attempts: retryable ? maxAttempts : 1,
+        timeout_ms: timeoutMs,
+        explanation: retryable ? "Safe method: bounded retries with exponential backoff." : "Mutation method: one attempt only to avoid replaying side effects."
+      }, null, 2) }] };
     }
 
     if (name !== "guard_http_request") {
