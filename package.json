@@ -1,6 +1,6 @@
 {
   "name": "claudemcpguard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "MCP server and middleware for resilient tool and HTTP calls with retries, timeouts, and circuit breakers.",
   "type": "module",
   "license": "MIT",
