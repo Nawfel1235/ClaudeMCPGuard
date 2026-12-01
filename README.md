@@ -1,47 +1,71 @@
 # ClaudeMCPGuard
 
-Resilience controls for MCP integrations: a reusable TypeScript middleware and a standalone MCP server.
-[![MCP Guard MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/Nawfel1235/ClaudeMCPGuard/badges/card.svg)](https://glama.ai/mcp/servers/Nawfel1235/ClaudeMCPGuard)
+A standalone Model Context Protocol server and embeddable TypeScript middleware for safer HTTP/tool execution. It provides bounded retries, timeouts, circuit breakers, allowlisted HTTPS requests and request-policy inspection.
 
-## Standalone MCP server
+[![Glama MCP server](https://glama.ai/mcp/servers/Nawfel1235/ClaudeMCPGuard/badges/card.svg)](https://glama.ai/mcp/servers/Nawfel1235/ClaudeMCPGuard)
 
-The server exposes three working tools:
+## MCP server tools
 
-- `guard_http_request`: makes an HTTP request through bounded retries, a timeout and a per-tool circuit breaker.
-- `guard_status`: reports request counts and the active resilience configuration.
-- `guard_reset`: clears runtime counters and circuit-breaker state.
+| Tool | Purpose |
+|---|---|
+| `guard_http_request` | Make an allowlisted HTTPS request with timeout and circuit-breaker protection; retries only safe methods |
+| `guard_status` | Read request counters and active protection state |
+| `guard_reset` | Reset counters and all breaker state |
+| `guard_validate_url` | Check HTTPS, embedded credentials and hostname allowlist without making a request |
+| `guard_retry_preview` | Preview whether a method can be retried and how many attempts it receives |
+| `guard_policy` | Inspect active host, retry, timeout and breaker policy |
+| `guard_breaker_reset` | Clear breaker state while preserving request counters |
 
-The HTTP tool only connects to HTTPS hosts explicitly listed in `MCP_GUARD_ALLOWED_HOSTS`. This is intentional: it prevents the server from becoming an unrestricted network proxy.
+## Install and build
 
-### Run
+Requires Node.js 20+.
 
 ```bash
+git clone https://github.com/Nawfel1235/ClaudeMCPGuard.git
+cd ClaudeMCPGuard
 npm install
 npm run build
+npm test
 npm start
 ```
 
-For a hosted MCP runtime, use:
+MCP STDIO command after building: `node /absolute/path/to/ClaudeMCPGuard/dist/server.js`.
 
-- Build command: `npm install && npm run build`
-- Start command: `node dist/server.js`
-- Transport: STDIO
+## MCP client configuration
 
-### Environment
+```json
+{
+  "mcpServers": {
+    "claude-mcp-guard": {
+      "command": "node",
+      "args": ["/absolute/path/to/ClaudeMCPGuard/dist/server.js"],
+      "env": {
+        "MCP_GUARD_ALLOWED_HOSTS": "api.github.com,example.com",
+        "MCP_GUARD_MAX_ATTEMPTS": "3",
+        "MCP_GUARD_TIMEOUT_MS": "30000",
+        "MCP_GUARD_BREAKER_THRESHOLD": "5",
+        "MCP_GUARD_BREAKER_RECOVERY_MS": "30000"
+      }
+    }
+  }
+}
+```
+
+## Configuration
 
 | Variable | Default | Description |
-| --- | --- | --- |
-| `MCP_GUARD_ALLOWED_HOSTS` | required | Comma-separated HTTPS hostnames allowed by `guard_http_request`. |
-| `MCP_GUARD_MAX_ATTEMPTS` | `3` | Total attempts for retry-safe HTTP methods. |
-| `MCP_GUARD_TIMEOUT_MS` | `30000` | Per-request timeout. |
-| `MCP_GUARD_BREAKER_THRESHOLD` | `5` | Consecutive failed calls before the circuit opens. |
-| `MCP_GUARD_BREAKER_RECOVERY_MS` | `30000` | Circuit recovery interval. |
+|---|---:|---|
+| `MCP_GUARD_ALLOWED_HOSTS` | required | Comma-separated HTTPS hostnames accepted by `guard_http_request` |
+| `MCP_GUARD_MAX_ATTEMPTS` | 3 | Total attempts for retry-safe methods |
+| `MCP_GUARD_TIMEOUT_MS` | 30000 | Timeout per attempt |
+| `MCP_GUARD_BREAKER_THRESHOLD` | 5 | Consecutive failed guarded calls before opening the circuit |
+| `MCP_GUARD_BREAKER_RECOVERY_MS` | 30000 | Circuit recovery interval |
 
-Only GET, HEAD and OPTIONS requests are retried automatically. Other methods run once to avoid repeating non-idempotent side effects.
+Only GET, HEAD and OPTIONS are retried. POST, PUT, PATCH and DELETE run once to avoid replaying side effects. Redirects are not followed automatically. The server requires HTTPS and an exact allowlisted hostname; it is not an unrestricted network proxy.
 
-## Middleware
+## Middleware API
 
-Use the library inside an existing MCP server to protect its own tool handlers:
+Embed protections in your own MCP server:
 
 ```ts
 import { createMCPGuard } from "claudemcpguard";
@@ -50,32 +74,18 @@ const guard = createMCPGuard({
   maxAttempts: 3,
   initialDelayMs: 250,
   timeoutMs: 30_000,
-  breakerFailureThreshold: 5,
+  breakerFailureThreshold: 5
 });
 
 const guardedLookup = guard.wrapToolHandler(
   async (args: { userId: string }, context) => lookupUser(args.userId, context?.signal),
-  "lookup_user",
+  "lookup_user"
 );
 
-// Register guardedLookup as the handler for lookup_user in your MCP server.
+// Register guardedLookup in your own MCP server.
 ```
 
-The middleware remains transport- and SDK-agnostic. It does not automatically intercept tools belonging to other MCP servers; wrap the handlers in the server where those tools are registered.
-
-## Safety and behavior
-
-- Retries apply to thrown errors, not returned error-shaped values.
-- A timeout aborts the supplied handler signal. Handlers must observe that signal; JavaScript cannot forcibly stop an uncooperative promise.
-- Retrying can repeat side effects. The standalone server therefore retries only GET, HEAD and OPTIONS.
-- The standalone server is a small allowlisted HTTP utility, not a transparent MCP proxy.
-
-## API
-
-- `createMCPGuard(options)` / `new MCPGuard(options)`
-- `guard.wrapToolHandler(handler, toolName)`
-- `CircuitBreaker`
-- `CircuitBreakerOpenError`
+The middleware does not intercept unrelated MCP servers automatically. A timeout aborts the supplied signal; handlers must observe it because JavaScript cannot forcibly stop an uncooperative promise.
 
 ## Development
 
