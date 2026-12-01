@@ -21,6 +21,9 @@ const guard = createMCPGuard({
   backoffMultiplier: 2,
 });
 const metrics = { requests: 0, successes: 0, failures: 0 };
+const mutationGuard = createMCPGuard({
+  maxAttempts: 1, timeoutMs, breakerFailureThreshold: breakerThreshold, breakerRecoveryMs
+});
 
 const server = new Server(
   { name: "claude-mcp-guard", version: "1.1.0" },
@@ -68,7 +71,8 @@ server.setRequestHandler(CallToolRequestSchema, async request => {
         timeout_ms: timeoutMs,
         breaker_failure_threshold: breakerThreshold,
         breaker_recovery_ms: breakerRecoveryMs,
-        http_circuit_open: guard.circuitBreaker?.isOpen("http_request") ?? false
+        http_circuit_open: guard.circuitBreaker?.isOpen("http_request") ?? false,
+        mutation_circuit_open: mutationGuard.circuitBreaker?.isOpen("http_request_mutation") ?? false
       }, null, 2) }] };
     }
 
@@ -77,6 +81,7 @@ server.setRequestHandler(CallToolRequestSchema, async request => {
       metrics.successes = 0;
       metrics.failures = 0;
       guard.circuitBreaker?.reset();
+      mutationGuard.circuitBreaker?.reset();
       return { content: [{ type: "text", text: "Runtime counters and circuit-breaker state cleared." }] };
     }
 
@@ -114,7 +119,8 @@ server.setRequestHandler(CallToolRequestSchema, async request => {
         method,
         headers: headersValue as Record<string, string>,
         ...(bodyValue === undefined || method === "GET" || method === "HEAD" ? {} : { body: bodyValue as string }),
-        signal: context?.signal
+        signal: context?.signal,
+        redirect: "manual"
       });
       const responseText = method === "HEAD" ? "" : await response.text();
       const clipped = responseText.length > 100_000 ? responseText.slice(0, 100_000) + "\\n[response truncated at 100 KB]" : responseText;
@@ -126,10 +132,7 @@ server.setRequestHandler(CallToolRequestSchema, async request => {
     if (["GET", "HEAD", "OPTIONS"].includes(method)) {
       result = await guard.wrapToolHandler(execute, "http_request")({});
     } else {
-      const singleAttemptGuard = createMCPGuard({
-        maxAttempts: 1, timeoutMs, breakerFailureThreshold: breakerThreshold, breakerRecoveryMs
-      });
-      result = await singleAttemptGuard.wrapToolHandler(execute, "http_request_mutation")({});
+      result = await mutationGuard.wrapToolHandler(execute, "http_request_mutation")({});
     }
     metrics.successes += 1;
     return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
