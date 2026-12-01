@@ -1,6 +1,7 @@
 # ClaudeMCPGuard
 
 Resilience controls for MCP integrations: a reusable TypeScript middleware and a standalone MCP server.
+[![MCP Guard MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/Nawfel1235/ClaudeMCPGuard/badges/card.svg)](https://glama.ai/mcp/servers/Nawfel1235/ClaudeMCPGuard)
 
 ## Standalone MCP server
 
